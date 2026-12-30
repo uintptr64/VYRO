@@ -1,0 +1,38 @@
+[package]
+name = "ytm-native-audio"
+description = "Opt-in native audio engine: signed-out/signed-in stream resolution, ranged streaming, AAC/Opus decode and audio output behind ytm_core::PlayerBackend"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "ytm-native-audio-probe"
+path = "src/bin/probe.rs"
+
+[dependencies]
+ytm-core.workspace = true
+ytm-log.workspace = true
+# `ytm_api::Session` is the in-memory-only session type; reusing it keeps one
+# cookie policy and one redacted Debug implementation for the whole app.
+ytm-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ureq.workspace = true
+rustls.workspace = true
+ring.workspace = true
+# Demuxing (WebM/MKV + MP4 + Ogg) and AAC-LC decoding. Symphonia has no Opus
+# decoder, so Opus packets are decoded by `rusty-opus` (pure Rust).
+symphonia = { version = "0.5.5", default-features = false, features = ["mkv", "isomp4", "ogg", "aac"] }
+rusty-opus = "1.2.2"
+# Sandboxed player-script runner (QuickJS C sources compiled via cc; no host I/O).
+rquickjs = { version = "0.15.0", default-features = false, features = ["std"] }
+
+# Windows output is WASAPI through cpal. Linux/macOS builds never compile cpal;
+# they use the paced null sink (build-host has no working sound device).
+[target.'cfg(windows)'.dependencies]
+cpal = "0.18.2"

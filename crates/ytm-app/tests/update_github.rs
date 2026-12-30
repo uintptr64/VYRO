@@ -1,0 +1,523 @@
+//! App-level public GitHub Releases update flow: unauthenticated check, automatic
+//! download/stage/install/restart, no update loop, and failure paths that keep the app
+//! running with a visible error.
+
+mod common;
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use common::{
+    FakeHost, RecordingSink, RecordingWindowBackend, TempDir, TestApi, TestPlayer, wait_until,
+};
+use ytm_api::MusicApi;
+use ytm_app::controller::HostControl;
+use ytm_app::driver::AppDriver;
+use ytm_app::runtime::{Runtime, RuntimeConfig};
+use ytm_app::services::ServiceOptions;
+use ytm_app::session::SessionSink;
+use ytm_app::{ThreadTaskRunner, UiChannel};
+use ytm_companion::CompanionConfig;
+use ytm_core::PlayerBackend;
+use ytm_state::StateStore;
+use ytm_store::SettingsStore;
+use ytm_ui::UiEvent;
+use ytm_ui::windows::model::UpdateViewState;
+use ytm_update::{
+    GITHUB_OWNER, GITHUB_REPOSITORY, GitHubConfig, UpdateConfig, manifest::sha256_hex,
+};
+
+const WAIT: Duration = Duration::from_secs(8);
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut directory = Vec::new();
+    for (name, data) in entries {
+        let offset = out.len() as u32;
+        let crc = crc32(data);
+        out.extend_from_slice(b"PK\x03\x04");
+        out.extend_from_slice(&20u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&crc.to_le_bytes());
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(name.as_bytes());
+        out.extend_from_slice(data);
+        directory.extend_from_slice(b"PK\x01\x02");
+        directory.extend_from_slice(&20u16.to_le_bytes());
+        directory.extend_from_slice(&20u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&crc.to_le_bytes());
+        directory.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        directory.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        directory.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u32.to_le_bytes());
+        directory.extend_from_slice(&offset.to_le_bytes());
+        directory.extend_from_slice(name.as_bytes());
+    }
+    let cd_offset = out.len() as u32;
+    out.extend_from_slice(&directory);
+    let cd_size = directory.len() as u32;
+    out.extend_from_slice(b"PK\x05\x06");
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+    out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+    out.extend_from_slice(&cd_size.to_le_bytes());
+    out.extend_from_slice(&cd_offset.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out
+}
+
+fn crc32(bytes: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for &byte in bytes {
+        crc ^= u32::from(byte);
+        for _ in 0..8 {
+            let mask = (crc & 1).wrapping_neg();
+            crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
+        }
+    }
+    !crc
+}
+
+type RecordedRequests = Arc<Mutex<Vec<(String, Vec<(String, String)>)>>>;
+
+struct FakeGitHub {
+    base_url: String,
+    requests: RecordedRequests,
+}
+
+impl FakeGitHub {
+    fn start(archive: Vec<u8>, release_version: &str) -> Self {
+        Self::start_inner(archive, release_version, 200)
+    }
+
+    fn with_asset_status(archive: Vec<u8>, release_version: &str, asset_status: u16) -> Self {
+        Self::start_inner(archive, release_version, asset_status)
+    }
+
+    fn start_inner(archive: Vec<u8>, release_version: &str, asset_status: u16) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        listener.set_nonblocking(true).expect("nonblocking");
+        let port = listener.local_addr().unwrap().port();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let recorded = Arc::clone(&requests);
+        let asset_name = format!("VYRO-{release_version}-windows-x64-portable.zip");
+        let digest = sha256_hex(&archive);
+        let tag = format!("v{release_version}");
+        let release = serde_json::json!([{
+            "tag_name": tag,
+            "name": format!("VYRO {release_version}"),
+            "body": format!("## VYRO {release_version}\n- GitHub update flow"),
+            "draft": false,
+            "prerelease": false,
+            "published_at": "2026-12-30T00:00:00Z",
+            "assets": [{
+                "name": asset_name,
+                "browser_download_url": format!("https://github.com/{GITHUB_OWNER}/{GITHUB_REPOSITORY}/releases/download/{tag}/{asset_name}"),
+                "url": "/assets/zip",
+                "size": archive.len(),
+                "digest": format!("sha256:{digest}"),
+            }]
+        }]);
+        let release_bytes = serde_json::to_vec(&release).unwrap();
+        std::thread::spawn(move || {
+            loop {
+                match listener.accept() {
+                    Ok((stream, _)) => {
+                        let release_bytes = release_bytes.clone();
+                        let archive = archive.clone();
+                        let recorded = Arc::clone(&recorded);
+                        std::thread::spawn(move || {
+                            serve(stream, &release_bytes, &archive, asset_status, recorded)
+                        });
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        std::thread::sleep(Duration::from_millis(2));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+        Self { base_url: format!("http://127.0.0.1:{port}"), requests }
+    }
+}
+
+fn serve(
+    mut stream: TcpStream,
+    release_bytes: &[u8],
+    archive: &[u8],
+    asset_status: u16,
+    recorded: RecordedRequests,
+) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let Ok(clone) = stream.try_clone() else { return };
+    let mut reader = BufReader::new(clone);
+    let mut request_line = String::new();
+    if reader.read_line(&mut request_line).is_err() {
+        return;
+    }
+    let mut headers = Vec::new();
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line).is_err() {
+            break;
+        }
+        let trimmed = line.trim_end();
+        if trimmed.is_empty() {
+            break;
+        }
+        if let Some((name, value)) = trimmed.split_once(':') {
+            headers.push((name.trim().to_ascii_lowercase(), value.trim().to_owned()));
+        }
+    }
+    let path = request_line.split_whitespace().nth(1).unwrap_or("").to_owned();
+    if let Ok(mut recorded) = recorded.lock() {
+        recorded.push((path.clone(), headers.clone()));
+    }
+    let authorized = headers.iter().any(|(name, _)| name == "authorization");
+    let expected_releases =
+        format!("/repos/{GITHUB_OWNER}/{GITHUB_REPOSITORY}/releases?per_page=30");
+    let (status, body): (u16, Vec<u8>) = if path == expected_releases {
+        if authorized { (401, Vec::new()) } else { (200, release_bytes.to_vec()) }
+    } else if path == "/assets/zip" {
+        if authorized {
+            (401, Vec::new())
+        } else if asset_status == 200 {
+            (200, archive.to_vec())
+        } else {
+            (asset_status, Vec::new())
+        }
+    } else {
+        (404, Vec::new())
+    };
+    let reason = match status {
+        200 => "OK",
+        401 => "Unauthorized",
+        404 => "Not Found",
+        500 => "Internal Server Error",
+        _ => "Error",
+    };
+    let head = format!(
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(head.as_bytes());
+    let _ = stream.write_all(&body);
+    let _ = stream.flush();
+    let _ = stream.shutdown(std::net::Shutdown::Both);
+}
+
+struct Fixture {
+    _dir: TempDir,
+    runtime: Arc<Runtime>,
+    driver: AppDriver,
+    store: SettingsStore,
+    install_root: PathBuf,
+    staging_root: PathBuf,
+    _player: Arc<TestPlayer>,
+}
+
+impl Fixture {
+    fn new(name: &str, server: &FakeGitHub) -> Self {
+        Self::new_with_broken_install(name, server, false)
+    }
+
+    fn new_with_broken_install(name: &str, server: &FakeGitHub, broken_install: bool) -> Self {
+        let dir = TempDir::new(name);
+        let store = SettingsStore::in_memory(ytm_store::DEFAULT_APP_VERSION);
+        let state = StateStore::load(store.clone());
+        let channel = UiChannel::new();
+        let window = Arc::new(RecordingWindowBackend::new());
+        let api = TestApi::new();
+        let player = TestPlayer::new();
+        let sink = RecordingSink::new();
+        let host = FakeHost::new();
+        let staging = dir.path().join("updates");
+        let install = dir.path().join("install");
+        if broken_install {
+            // A regular file where the install directory should be makes the staged
+            // file copy fail even for a normal user.
+            std::fs::write(&install, b"not a directory").expect("write blocking file");
+        } else {
+            std::fs::create_dir_all(&install).expect("install dir");
+        }
+        let github = GitHubConfig::vyro().with_api_base(&server.base_url).expect("api base");
+        let update_config = UpdateConfig::default()
+            .with_github(github)
+            .with_packaged(true)
+            .with_platform("win32", "x64")
+            .with_current_version(ytm_store::DEFAULT_APP_VERSION)
+            .with_staging_root(staging.clone())
+            .with_install_root(install.clone())
+            .with_timeout(Duration::from_secs(3));
+        let options = ServiceOptions {
+            enable_os: false,
+            companion_config: CompanionConfig::for_tests(dir.path().join("ipc")),
+            update_config,
+            ..ServiceOptions::default()
+        };
+        let runtime = Arc::new(
+            Runtime::new(RuntimeConfig {
+                api: api as Arc<dyn MusicApi>,
+                backend: player.clone() as Arc<dyn PlayerBackend>,
+                engine: None,
+                store: store.clone(),
+                state,
+                session_sink: sink as Arc<dyn SessionSink>,
+                host: host as Arc<dyn HostControl>,
+                window: window.clone(),
+                channel,
+                runner: Arc::new(ThreadTaskRunner),
+                home_cache: None,
+                start_hidden: false,
+                app_version: ytm_store::DEFAULT_APP_VERSION.into(),
+                service_options: options,
+                restart_policy: Default::default(),
+                early_instance: None,
+                request_sink: None,
+                initial_requests: Vec::new(),
+                legacy_offer: None,
+                force_terminate: None,
+                panic_hook: None,
+            })
+            .expect("runtime"),
+        );
+        runtime.services().start_async();
+        assert!(wait_until(WAIT, || runtime.services().wait_idle(Duration::from_millis(20))));
+        let driver = AppDriver::new(runtime.clone(), ytm_ui::ViewModel::default());
+        Self {
+            _dir: dir,
+            runtime,
+            driver,
+            store,
+            install_root: install,
+            staging_root: staging,
+            _player: player,
+        }
+    }
+
+    fn wait_view(
+        &self,
+        mut condition: impl FnMut(&ytm_ui::windows::model::SettingsView) -> bool,
+    ) -> bool {
+        wait_until(WAIT, || condition(&self.driver.settings_view()))
+    }
+
+    fn all_requests_unauthenticated(&self, server: &FakeGitHub) -> bool {
+        server
+            .requests
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|(_, headers)| headers.iter().all(|(name, _)| name != "authorization"))
+    }
+
+    fn shutdown(&self) {
+        let report = self.runtime.shutdown(Duration::from_secs(3));
+        assert!(!report.timed_out, "clean shutdown timed out: {report:?}");
+    }
+}
+
+#[test]
+fn public_update_auto_downloads_stages_installs_and_restarts_without_a_token() {
+    let _serial = serial();
+    let archive = build_zip(&[("vyro.exe", b"new binary"), ("assets/app.json", b"{}")]);
+    let server = FakeGitHub::start(archive, "0.9.0");
+    let f = Fixture::new("github-update-auto", &server);
+    std::fs::write(f.install_root.join("vyro.exe"), b"old binary").unwrap();
+    assert!(f.wait_view(|view| view.safe_storage_available));
+    assert!(f.wait_view(|view| view.update_source_github));
+
+    let started = std::time::Instant::now();
+    assert!(!f.runtime.services().check_updates_after_first_frame());
+    assert!(started.elapsed() < Duration::from_millis(200), "check must be non-blocking");
+
+    assert!(
+        wait_until(WAIT, || f.runtime.restart_requested()),
+        "a newer release must install itself and request a relaunch automatically"
+    );
+    assert!(f.runtime.quit_requested(), "the app should quit to finish the update");
+    assert!(!f.runtime.lifecycle().window_alive(), "close was requested for the update");
+    assert_eq!(std::fs::read(f.install_root.join("vyro.exe")).unwrap(), b"new binary");
+    assert_eq!(std::fs::read(f.install_root.join("assets/app.json")).unwrap(), b"{}");
+    assert!(
+        !f.staging_root.join("pending.json").exists(),
+        "the staging marker must be cleared before relaunch"
+    );
+    assert!(
+        !f.runtime.services().staged_update().is_some(),
+        "no staged marker remains after a successful install"
+    );
+    let requests = server.requests.lock().unwrap().clone();
+    assert!(
+        requests.iter().any(|(path, _)| path
+            == &format!("/repos/{GITHUB_OWNER}/{GITHUB_REPOSITORY}/releases?per_page=30")),
+        "{requests:?}"
+    );
+    assert!(requests.iter().any(|(path, _)| path == "/assets/zip"), "{requests:?}");
+    assert!(
+        f.all_requests_unauthenticated(&server),
+        "default public update requests must never send Authorization: {requests:?}"
+    );
+    let view = f.driver.settings_view();
+    assert!(view.update_source_github);
+    assert!(
+        view.update_error
+            .as_deref()
+            .is_none_or(|error| !error.to_ascii_lowercase().contains("token")),
+        "{:?}",
+        view.update_error
+    );
+    f.shutdown();
+}
+
+#[test]
+fn same_version_release_does_not_restart_or_loop() {
+    let _serial = serial();
+    let archive = build_zip(&[("vyro.exe", b"new binary")]);
+    let server = FakeGitHub::start(archive, ytm_store::DEFAULT_APP_VERSION);
+    let f = Fixture::new("github-update-same", &server);
+    std::fs::write(f.install_root.join("vyro.exe"), b"old binary").unwrap();
+
+    assert!(!f.runtime.services().check_updates_after_first_frame());
+    assert!(wait_until(WAIT, || {
+        f.runtime.services().update_state() == ytm_update::UpdateState::NotAvailable
+    }));
+    assert!(!f.runtime.restart_requested());
+    assert!(!f.runtime.quit_requested());
+    assert!(f.runtime.lifecycle().window_alive());
+    assert_eq!(std::fs::read(f.install_root.join("vyro.exe")).unwrap(), b"old binary");
+    assert!(!f.staging_root.join("pending.json").exists());
+    let requests = server.requests.lock().unwrap().clone();
+    assert!(requests.iter().any(|(path, _)| path.contains("/releases")), "{requests:?}");
+    assert!(
+        !requests.iter().any(|(path, _)| path == "/assets/zip"),
+        "same version must not download: {requests:?}"
+    );
+    f.shutdown();
+}
+
+#[test]
+fn failed_download_shows_error_and_keeps_the_app_running() {
+    let _serial = serial();
+    let archive = build_zip(&[("vyro.exe", b"new binary")]);
+    let server = FakeGitHub::with_asset_status(archive, "0.9.0", 500);
+    let f = Fixture::new("github-update-download-fail", &server);
+    std::fs::write(f.install_root.join("vyro.exe"), b"old binary").unwrap();
+
+    assert!(!f.runtime.services().check_updates_after_first_frame());
+    assert!(wait_until(WAIT, || {
+        f.runtime.services().update_state() == ytm_update::UpdateState::Error
+    }));
+    assert!(f.runtime.lifecycle().window_alive(), "the app must keep running");
+    assert!(!f.runtime.quit_requested());
+    assert!(!f.runtime.restart_requested());
+    assert_eq!(std::fs::read(f.install_root.join("vyro.exe")).unwrap(), b"old binary");
+    assert!(!f.staging_root.join("pending.json").exists());
+    assert!(f.all_requests_unauthenticated(&server));
+    assert!(f.wait_view(|view| {
+        view.update_state == UpdateViewState::Error
+            && view.update_error.as_deref().is_some_and(|error| error.contains("HTTP 500"))
+    }));
+    f.shutdown();
+}
+
+#[test]
+fn failed_install_shows_an_error_clears_the_marker_and_keeps_the_app_running() {
+    let _serial = serial();
+    let archive = build_zip(&[("vyro.exe", b"new binary")]);
+    let server = FakeGitHub::start(archive, "0.9.0");
+    let mut f = Fixture::new_with_broken_install("github-update-install-fail", &server, true);
+
+    assert!(!f.runtime.services().check_updates_after_first_frame());
+    let mut saw_toast = false;
+    assert!(
+        wait_until(WAIT, || {
+            let events = f.runtime.drain_events();
+            if events.iter().any(|event| {
+                matches!(
+                    event,
+                    UiEvent::Toast(toast)
+                        if toast.kind == ytm_ui::ToastKind::Error
+                            && toast.message.contains("Couldn't install the update")
+                )
+            }) {
+                saw_toast = true;
+            }
+            saw_toast
+                && f.runtime.services().update_state() == ytm_update::UpdateState::Error
+                && !f.staging_root.join("pending.json").exists()
+        }),
+        "expected an install error toast, error state and cleared marker"
+    );
+    assert!(saw_toast);
+    assert!(f.runtime.lifecycle().window_alive(), "the app must keep running");
+    assert!(!f.runtime.quit_requested());
+    assert!(!f.runtime.restart_requested());
+    assert!(
+        !f.staging_root.join("pending.json").exists(),
+        "a failed install must clear the marker to avoid an update loop"
+    );
+    assert!(f.wait_view(|view| {
+        view.update_state == UpdateViewState::Error
+            && view.update_error.as_deref().is_some_and(|error| !error.is_empty())
+    }));
+    f.driver.apply_events();
+    let view = f.driver.settings_view();
+    assert!(
+        !view.update_error.as_deref().unwrap_or("").to_ascii_lowercase().contains("token"),
+        "{:?}",
+        view.update_error
+    );
+    f.shutdown();
+}
+
+#[test]
+fn manual_check_reaches_error_without_token_ui_or_reminder() {
+    let _serial = serial();
+    let archive = build_zip(&[("vyro.exe", b"new binary")]);
+    let server = FakeGitHub::with_asset_status(archive, "0.9.0", 404);
+    let mut f = Fixture::new("github-update-manual-fail", &server);
+
+    f.driver.handle_settings_action(ytm_ui::windows::settings::SettingsAction::CheckForUpdates);
+    assert!(wait_until(WAIT, || {
+        f.runtime.services().update_state() == ytm_update::UpdateState::Error
+    }));
+    f.driver.apply_events();
+    let view = f.driver.settings_view();
+    assert_eq!(view.update_state, UpdateViewState::Error);
+    assert!(view.update_error.as_deref().is_some_and(|error| error.contains("HTTP 404")));
+    assert!(
+        !view.update_error.as_deref().unwrap_or("").to_ascii_lowercase().contains("token"),
+        "{:?}",
+        view.update_error
+    );
+    assert!(
+        f.store.secrets().get("updates.githubToken").ok().flatten().is_none(),
+        "no GitHub token is stored or needed"
+    );
+    assert!(f.runtime.lifecycle().window_alive());
+    f.shutdown();
+}

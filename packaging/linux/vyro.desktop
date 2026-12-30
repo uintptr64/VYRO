@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=VYRO
+GenericName=Music Player
+Comment=Desktop music player for YouTube Music
+Exec=vyro %U
+TryExec=vyro
+Icon=vyro
+Terminal=false
+Categories=AudioVideo;Audio;
+MimeType=x-scheme-handler/ytmd;
+StartupNotify=false
+StartupWMClass=vyro

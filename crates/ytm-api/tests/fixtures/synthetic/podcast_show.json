@@ -1,0 +1,212 @@
+{
+ "_comment": "SYNTHETIC: shape from public parsers (ytmusicapi get_podcast), not recorded",
+ "contents": {
+  "twoColumnBrowseResultsRenderer": {
+   "tabs": [
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "musicResponsiveHeaderRenderer": {
+           "title": {
+            "runs": [
+             {
+              "text": "Synthetic Talk Show"
+             }
+            ]
+           },
+           "straplineTextOne": {
+            "runs": [
+             {
+              "text": "Synthetic Studio"
+             }
+            ]
+           },
+           "description": {
+            "musicDescriptionShelfRenderer": {
+             "description": {
+              "runs": [
+               {
+                "text": "An invented show for tests."
+               }
+              ]
+             }
+            }
+           },
+           "buttons": [
+            {
+             "musicPlayButtonRenderer": {}
+            },
+            {
+             "toggleButtonRenderer": {
+              "isToggled": true,
+              "defaultIcon": {
+               "iconType": "LIBRARY_ADD"
+              }
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "secondaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "musicShelfRenderer": {
+        "contents": [
+         {
+          "musicMultiRowListItemRenderer": {
+           "title": {
+            "runs": [
+             {
+              "text": "Synthetic episode 1"
+             }
+            ]
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Mar 5, 2024"
+             }
+            ]
+           },
+           "description": {
+            "runs": [
+             {
+              "text": "Synthetic description 1.\nSecond line."
+             }
+            ]
+           },
+           "playbackProgress": {
+            "musicPlaybackProgressRenderer": {
+             "playbackProgressPercentage": 0,
+             "durationText": {
+              "runs": [
+               {
+                "text": " \u2022 "
+               },
+               {
+                "text": "1 hr 25 min"
+               }
+              ]
+             }
+            }
+           },
+           "onTap": {
+            "watchEndpoint": {
+             "videoId": "synthEp0001",
+             "playlistId": "PLsyntheticshow"
+            }
+           }
+          }
+         },
+         {
+          "musicMultiRowListItemRenderer": {
+           "title": {
+            "runs": [
+             {
+              "text": "Synthetic episode 9"
+             }
+            ]
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Mar 5, 2024"
+             }
+            ]
+           },
+           "description": {
+            "runs": [
+             {
+              "text": "Synthetic description 9.\nSecond line."
+             }
+            ]
+           },
+           "playbackProgress": {
+            "musicPlaybackProgressRenderer": {
+             "playbackProgressPercentage": 0,
+             "durationText": {
+              "runs": [
+               {
+                "text": " \u2022 "
+               },
+               {
+                "text": "1 hr 25 min"
+               }
+              ]
+             }
+            }
+           }
+          }
+         },
+         {
+          "musicMultiRowListItemRenderer": {
+           "title": {
+            "runs": [
+             {
+              "text": "Synthetic episode 2"
+             }
+            ]
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Mar 5, 2024"
+             }
+            ]
+           },
+           "description": {
+            "runs": [
+             {
+              "text": "Synthetic description 2.\nSecond line."
+             }
+            ]
+           },
+           "playbackProgress": {
+            "musicPlaybackProgressRenderer": {
+             "playbackProgressPercentage": 0,
+             "durationText": {
+              "runs": [
+               {
+                "text": " \u2022 "
+               },
+               {
+                "text": "25 min"
+               }
+              ]
+             }
+            }
+           },
+           "onTap": {
+            "watchEndpoint": {
+             "videoId": "synthEp0002",
+             "playlistId": "PLsyntheticshow"
+            }
+           }
+          }
+         }
+        ],
+        "continuations": [
+         {
+          "nextContinuationData": {
+           "continuation": "synthetic-old"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

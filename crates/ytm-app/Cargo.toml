@@ -1,0 +1,47 @@
+[package]
+name = "ytm-app"
+description = "The vyro binary"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "vyro"
+path = "src/main.rs"
+
+[dependencies]
+getrandom.workspace = true
+sha2.workspace = true
+ytm-core.workspace = true
+ytm-store.workspace = true
+ytm-api.workspace = true
+ytm-ui = { path = "../ytm-ui" }
+ytm-host.workspace = true
+ytm-companion.workspace = true
+ytm-signin.workspace = true
+ytm-discord.workspace = true
+ytm-lyrics.workspace = true
+ytm-os.workspace = true
+ytm-update.workspace = true
+ytm-state.workspace = true
+ytm-log.workspace = true
+ytm-native-audio.workspace = true
+ytm-recommend.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+serde_json.workspace = true
+egui.workspace = true
+eframe.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+raw-window-handle = "0.6.2"
+
+# The cross-crate integration test links every crate at once on purpose: that is the
+# only place the whole set is exercised together (one fake player, four integrations).
+[dev-dependencies]
+serde_json.workspace = true
