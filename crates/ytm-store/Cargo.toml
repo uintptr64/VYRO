@@ -1,0 +1,33 @@
+[package]
+name = "ytm-store"
+description = "Settings and state persistence: config.json compatibility, migrations, legacy import, secrets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# OS keyring integration. Enabling it adds the `keyring` crate and its platform backends;
+# with it off, `secrets.rs` reports "unavailable" unless the encrypted-file fallback is
+# opted into with YTMD_ALLOW_FILE_SECRETS=1.
+default = ["keyring"]
+keyring = ["dep:keyring"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ytm-core.workspace = true
+keyring = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Com",
+    "Win32_System_Threading",
+] }

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications || true
+fi
+# This package declares x-scheme-handler/ytmd support in its desktop entry, but it
+# must not take the default handler away from an installed old Electron app. The
+# default association is changed only when the user asks for it in the app.
+exit 0

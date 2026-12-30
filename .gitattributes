@@ -1,0 +1,4 @@
+* text eol=lf
+
+/assets/** binary
+docs/images/** binary

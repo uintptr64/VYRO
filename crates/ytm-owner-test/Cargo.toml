@@ -1,0 +1,26 @@
+# The owner's renderer comparison: sample pages on glow, then on Direct3D 11.
+# It must not depend on ytm-app, ytm-store or the player host, so that it cannot
+# touch the installed app's data, registration or processes.
+[package]
+name = "ytm-owner-test"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "ytm-d3d11-test"
+path = "src/main.rs"
+
+[dependencies]
+ytm-api = { workspace = true, features = ["demo"] }
+ytm-core.workspace = true
+ytm-host.workspace = true
+ytm-log.workspace = true
+ytm-lyrics.workspace = true
+ytm-os.workspace = true
+ytm-ui = { path = "../ytm-ui" }
+egui.workspace = true
+eframe.workspace = true
+image.workspace = true
+
