@@ -1,0 +1,178 @@
+# Workspace manifest for VYRO, a desktop player for YouTube Music.
+#
+# Layout: one crate per concern, all dependencies declared once here.
+#   ytm-core      UI-neutral models, commands, events, event bus, backend + integration contracts
+#   ytm-store     settings/state persistence (config.json), migrations, legacy import, secrets
+#   ytm-api       UI-neutral page models, MusicApi contract and offline DemoApi
+#   ytm-ui        UI contract layer (view model, actions, routes, theme) and egui shell
+#   ytm-state     persisted runtime state (window bounds, last url/track) with debounced writes
+#   ytm-log       file logging, rotation, levels, panic hook, redaction
+#   ytm-companion local HTTP + Socket.IO + framed IPC + mDNS companion server
+#   ytm-discord   Discord rich presence
+#   ytm-lyrics    timed lyrics
+#   ytm-os        tray, media controls, shortcuts, autostart, single instance, deep links
+#   ytm-update    auto updater
+#   ytm-app       the binary that wires everything together
+#
+#   ytm-native-audio the playback engine
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# Vendored and patched; not ours to lint or test.
+exclude = ["third_party/winit"]
+
+[patch.crates-io]
+winit = { path = "third_party/winit" }
+
+[workspace.package]
+version = "0.8.2"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-3.0-only"
+repository = ""
+authors = ["VYRO contributors"]
+publish = false
+
+[workspace.dependencies]
+# Internal crates.
+ytm-core = { path = "crates/ytm-core" }
+ytm-store = { path = "crates/ytm-store" }
+ytm-api = { path = "crates/ytm-api" }
+ytm-companion = { path = "crates/ytm-companion" }
+ytm-discord = { path = "crates/ytm-discord" }
+ytm-lyrics = { path = "crates/ytm-lyrics" }
+ytm-host = { path = "crates/ytm-host" }
+ytm-os = { path = "crates/ytm-os" }
+ytm-update = { path = "crates/ytm-update" }
+ytm-state = { path = "crates/ytm-state" }
+ytm-log = { path = "crates/ytm-log" }
+ytm-native-audio = { path = "crates/ytm-native-audio" }
+ytm-signin = { path = "crates/ytm-signin" }
+ytm-recommend = { path = "crates/ytm-recommend" }
+
+# External crates, pinned to the workspace so every crate sees the same versions.
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+thiserror = "2.0.24"
+# Companion server (HTTP + Socket.IO-compatible realtime + framed IPC + mDNS).
+# Pinned here so the workspace locks one version of each.
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "net", "time", "sync", "macros"] }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+# Socket.IO wire compatibility for existing clients (protocol v5 / Engine.IO v4).
+# 0.18.3 is the newest release whose MSRV (1.86) is within the workspace's 1.88.
+socketioxide = { version = "0.18.3", features = ["extensions"] }
+subtle = "2.6.1"
+socket2 = "0.6.7"
+if-addrs = "0.16.0"
+hostname = "0.4.2"
+# Test-only: a real Engine.IO/Socket.IO websocket client and async helpers.
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["connect", "handshake"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+
+# One HTTPS stack for the whole workspace: `ureq` over `rustls` with an explicit `ring`
+# provider, configured per agent with `TlsConfig::unversioned_rustls_crypto_provider`.
+# `ring` needs only a C compiler; ureq's default `rustls` feature pulls in aws-lc-rs,
+# which needs cmake and nasm to build for Windows, so `rustls-no-provider` plus an
+# explicit provider is the combination every caller uses. Consumers: the anonymous
+# lyrics fetch (ytm-lyrics) and the updater (ytm-update).
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+# Update archive verification and staging: Ed25519 signatures (ring), SHA-256 of the
+# download, ZIP CRC32 and DEFLATE decompression.
+ring = "0.17.14"
+sha2 = "0.11.3"
+hex = "0.4.3"
+crc32fast = "1.5.6"
+miniz_oxide = "0.9.1"
+# Secrets in the OS keyring. Optional at the member level (`optional = true` is not
+# allowed in `workspace.dependencies`); `ytm-store` enables it and falls back to a
+# documented encrypted file when it is off or when no backend is available.
+keyring = { version = "4.2.0", default-features = false, features = ["v1"] }
+# OS entropy for Discord IPC nonces (UUID v4).
+getrandom = "0.4"
+
+# Native egui UI (`ytm-ui`): glow renderer only, no wgpu. The same feature set the
+# gate-b prototype and the MIT reference projects measured for launch/idle cost.
+egui = "0.38.1"
+eframe = { version = "0.38.1", default-features = false, features = ["accesskit", "glow", "default_fonts", "x11", "wayland"] }
+# Bounded artwork decode/downscale for the native UI (`ytm-ui/src/images.rs`).
+# JPEG, PNG, WebP and GIF: the formats YouTube/Google artwork CDNs serve.
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+
+# OS integration (`ytm-os`). Every one of these is target-gated in that crate's own
+# manifest, so a Linux build never sees the Windows or macOS crates.
+#   zbus            — MPRIS and the single-instance hand-off on D-Bus
+#   windows         — SMTC, taskbar thumbar buttons/progress, shortcuts, single-instance mutex
+#   objc2*          — macOS Now Playing, remote commands, dock menu, distributed notifications
+zbus = "5.19.0"
+x11rb = { version = "0.13.2", default-features = false }
+windows = { version = "0.62.2" }
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSArray", "NSData", "NSDictionary", "NSError", "NSThread", "NSURL", "NSValue"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSImage", "NSMenu", "NSMenuItem", "NSResponder", "NSRunningApplication", "NSButton", "NSControl", "NSResponder", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSView", "NSWorkspace", "objc2-core-foundation"] }
+objc2-media-player = { version = "0.3.2", default-features = false, features = ["std", "MPMediaItem", "MPNowPlayingInfoCenter", "MPRemoteCommand", "MPRemoteCommandCenter", "MPRemoteCommandEvent", "MPRemoteControlTypes", "block2"] }
+block2 = "0.6.2"
+
+[profile.release]
+# Size and startup, not throughput: this is a desktop shell, not a compute job.
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+debug = false
+incremental = false
+# panic = "abort" is deliberately NOT used. Two contracts catch panics instead of
+# letting them end the process: EventBus::publish isolates a panicking subscriber,
+# and the app catches panics around Integration::enable so one broken integration
+# only produces the "Integration Error" dialog (spec F023) instead of killing the
+# app. Both need unwinding to work. The cost (unwinding tables) is accepted.
+panic = "unwind"
+
+# Selected hot crates keep full optimisation while the default stays size-first.
+[profile.release.package.egui]
+opt-level = 3
+[profile.release.package.epaint]
+opt-level = 3
+[profile.release.package.eframe]
+opt-level = 3
+[profile.release.package.egui_glow]
+opt-level = 3
+[profile.release.package.image]
+opt-level = 3
+[profile.release.package.png]
+opt-level = 3
+[profile.release.package."zune-jpeg"]
+opt-level = 3
+[profile.release.package."zune-core"]
+opt-level = 3
+[profile.release.package.fdeflate]
+opt-level = 3
+[profile.release.package.serde_json]
+opt-level = 3
+[profile.release.package.ureq]
+opt-level = 3
+[profile.release.package.rustls]
+opt-level = 3
+[profile.release.package.ring]
+opt-level = 3
+
+# The audio path: demux, decode, DSP and the player-script sandbox (C).
+[profile.release.package.ytm-native-audio]
+opt-level = 3
+[profile.release.package.rusty-opus]
+opt-level = 3
+[profile.release.package.symphonia-core]
+opt-level = 3
+[profile.release.package.symphonia-codec-aac]
+opt-level = 3
+[profile.release.package.symphonia-format-mkv]
+opt-level = 3
+[profile.release.package.symphonia-format-isomp4]
+opt-level = 3
+[profile.release.package.symphonia-utils-xiph]
+opt-level = 3
+[profile.release.package.rquickjs-sys]
+opt-level = 3
+[profile.release.package.rquickjs-core]
+opt-level = 3

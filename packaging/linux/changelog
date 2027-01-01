@@ -1,0 +1,34 @@
+vyro (0.8.2) unstable; urgency=medium
+
+  * Music sounds better at other playback speeds, with no gaps when the speed is
+    changed; podcast episodes sound as before.
+  * Update checks in the background show no popup and no title-bar flicker.
+  * Faster start when signed in.
+  * Less flicker: pages and Home are no longer swapped while you look at them.
+  * Queue page shows the player's own queue; autoplay songs are listed under
+    "Recommended for you"; after Clear queue, playback goes on with new
+    recommendations when the song ends.
+  * Live stations reworked, not confirmed with a real station.
+
+ -- VYRO contributors <noreply@vyro.invalid>  Thu, 31 Dec 2026 00:00:00 +0000
+
+vyro (0.8.1) unstable; urgency=medium
+
+  * VYRO 0.8.1: end-of-queue autoplay recommendations, faster cover art,
+    updater UI state/timeout fixes, removal of song-change notifications,
+    de-clicked skip/seek/sink transitions, and long-title clipping fixes.
+
+ -- VYRO contributors <noreply@vyro.invalid>  Wed, 31 Dec 2026 00:00:00 +0000
+
+vyro (0.8.0) unstable; urgency=medium
+
+  * VYRO 0.8.0: rebrand from Magpi, new VYRO red-brushed icon set,
+    automatic migration of Magpi 0.7.x settings and sign-in to VYRO.
+  * Linux packaging for the Rust rewrite (deb, portable archive, AppImage
+    when appimagetool is available without root).
+  * Distinct vyro package/binary/desktop names and isolated YTMD_USER_DATA
+    directory so an installed old Electron app is not collided with.
+  * Runtime dependencies: WebKitGTK 4.1, GTK 3, and the GStreamer plugin set
+    for the legacy package metadata.
+
+ -- VYRO contributors <noreply@vyro.invalid>  Wed, 31 Dec 2026 00:00:00 +0000

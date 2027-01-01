@@ -1,0 +1,29 @@
+[package]
+name = "ytm-api"
+description = "UI-neutral YouTube Music page models, the MusicApi contract and an offline DemoApi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Sample content in release builds, for the renderer test only.
+demo = []
+
+[dependencies]
+ytm-core.workspace = true
+ytm-log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# HTTPS + gzip for the real InnerTube client. The workspace pins `ureq` with
+# `rustls-no-provider`, so the agent names the `ring` provider explicitly.
+ureq = { workspace = true, features = ["gzip"] }
+rustls.workspace = true
+ring.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

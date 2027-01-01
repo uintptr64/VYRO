@@ -1,0 +1,57 @@
+{
+ "_comment": "SYNTHETIC",
+ "onResponseReceivedActions": [
+  {
+   "appendContinuationItemsAction": {
+    "continuationItems": [
+     {
+      "musicMultiRowListItemRenderer": {
+       "title": {
+        "runs": [
+         {
+          "text": "Synthetic episode 4"
+         }
+        ]
+       },
+       "subtitle": {
+        "runs": [
+         {
+          "text": "Mar 5, 2024"
+         }
+        ]
+       },
+       "description": {
+        "runs": [
+         {
+          "text": "Synthetic description 4.\nSecond line."
+         }
+        ]
+       },
+       "playbackProgress": {
+        "musicPlaybackProgressRenderer": {
+         "playbackProgressPercentage": 0,
+         "durationText": {
+          "runs": [
+           {
+            "text": " \u2022 "
+           },
+           {
+            "text": "3 hr"
+           }
+          ]
+         }
+        }
+       },
+       "onTap": {
+        "watchEndpoint": {
+         "videoId": "synthEp0004",
+         "playlistId": "PLsyntheticshow"
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
