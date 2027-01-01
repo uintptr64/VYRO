@@ -1,0 +1,12 @@
+{
+  "player": {
+    "trackState": -1,
+    "videoProgress": 0,
+    "volume": 0,
+    "muted": false,
+    "adPlaying": false,
+    "queue": null
+  },
+  "video": null,
+  "playlistId": null
+}
