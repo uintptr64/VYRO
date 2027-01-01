@@ -1,0 +1,19 @@
+# Fedora/RHEL build dependencies for the Rust rewrite (F409).
+# Install with: sudo dnf install $(grep -v '^#' packaging/linux/build-requirements-rpm.txt)
+gcc
+pkgconf-pkg-config
+gtk3-devel
+webkit2gtk4.1-devel
+gstreamer1-devel
+gstreamer1-plugins-base-devel
+dbus-devel
+libX11-devel
+libxcb-devel
+libXrandr-devel
+libXi-devel
+libXcursor-devel
+libXinerama-devel
+wayland-devel
+libxkbcommon-devel
+mesa-libGL-devel
+mesa-libEGL-devel

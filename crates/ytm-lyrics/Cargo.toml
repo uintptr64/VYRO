@@ -1,0 +1,23 @@
+[package]
+name = "ytm-lyrics"
+description = "Timed and plain lyrics retrieval, parsing, caching and the active-line lookup."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# HTTPS with rustls + ring: `ring` builds with the system C compiler on every target the app
+# ships for, whereas ureq's default `rustls` feature pulls in aws-lc-rs, which needs a full
+# cmake/nasm toolchain on Windows. `rustls-no-provider` + an explicit ring provider is the
+# combination that keeps `cargo build` working on a machine with only a C compiler.
+ureq.workspace = true
+rustls.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -1,0 +1,65 @@
+{
+ "_comment": "SYNTHETIC",
+ "continuationContents": {
+  "musicShelfContinuation": {
+   "contents": [
+    {
+     "musicMultiRowListItemRenderer": {
+      "title": {
+       "runs": [
+        {
+         "text": "Synthetic episode 3"
+        }
+       ]
+      },
+      "subtitle": {
+       "runs": [
+        {
+         "text": "Mar 5, 2024"
+        }
+       ]
+      },
+      "description": {
+       "runs": [
+        {
+         "text": "Synthetic description 3.\nSecond line."
+        }
+       ]
+      },
+      "playbackProgress": {
+       "musicPlaybackProgressRenderer": {
+        "playbackProgressPercentage": 0,
+        "durationText": {
+         "runs": [
+          {
+           "text": " \u2022 "
+          },
+          {
+           "text": "1 hr 25 min"
+          }
+         ]
+        }
+       }
+      },
+      "onTap": {
+       "watchEndpoint": {
+        "videoId": "synthEp0003",
+        "playlistId": "PLsyntheticshow"
+       }
+      }
+     }
+    },
+    {
+     "continuationItemRenderer": {
+      "continuationEndpoint": {
+       "continuationCommand": {
+        "token": "synthetic-new",
+        "request": "CONTINUATION_REQUEST_TYPE_BROWSE"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}
