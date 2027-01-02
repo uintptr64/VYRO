@@ -1,0 +1,93 @@
+[package]
+name = "ytm-os"
+description = "Tray, media controls, shortcuts, autostart, single instance and deep links"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Nothing here is optional at the API level: the backends exist or they do not, decided
+# by the target, never by a flag. A build for an unknown OS still compiles; it just
+# reports `Unavailable` from every backend that needs an OS service.
+default = []
+
+[dependencies]
+ytm-core.workspace = true
+ytm-log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# Maps system fallback fonts, so that their bytes are not private memory.
+memmap2 = "0.9.12"
+
+
+# --- Linux: everything speaks D-Bus. MPRIS, the single-instance hand-off and
+# `org.freedesktop.portal.GlobalShortcuts`.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { workspace = true }
+x11rb = { workspace = true }
+
+# `_exit`, for ending the process at quit.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# --- Windows: SMTC, taskbar thumbar/progress, RegisterHotKey, named mutex,
+# registry writes for the login item and the `ytmd` protocol.
+[target.'cfg(target_os = "windows")'.dependencies]
+tokio.workspace = true
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_Security_Authorization",
+    "Win32_Storage",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_Graphics_OpenGL",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_System_WindowsProgramming",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_IO",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_System_WinRT",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+    "Foundation",
+    "Foundation_Collections",
+    "Media",
+    "Media_Audio",
+    "Media_Playback",
+    "Storage_Streams",
+] }
+
+# --- macOS: Now Playing + MPRemoteCommandCenter, the dock menu, the login item.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { workspace = true }
+objc2-foundation = { workspace = true }
+objc2-app-kit = { workspace = true }
+objc2-media-player = { workspace = true }
+block2 = { workspace = true }
+
+[dev-dependencies]
+serde_json.workspace = true

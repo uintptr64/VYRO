@@ -1,0 +1,85 @@
+{
+ "responseContext": {
+  "serviceTrackingParams": [
+   {
+    "service": "GFEEDBACK",
+    "params": [
+     {
+      "key": "logged_in",
+      "value": "1"
+     }
+    ]
+   }
+  ]
+ },
+ "actions": [
+  {
+   "openPopupAction": {
+    "popup": {
+     "multiPageMenuRenderer": {
+      "header": {
+       "activeAccountHeaderRenderer": {
+        "accountName": {
+         "runs": [
+          {
+           "text": "Synthetic Listener"
+          }
+         ]
+        },
+        "channelHandle": {
+         "runs": [
+          {
+           "text": "@synthetic",
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseId": "UCsyntheticchannel"
+            }
+           }
+          }
+         ]
+        },
+        "accountPhoto": {
+         "thumbnails": [
+          {
+           "url": "https://yt3.googleusercontent.com/synthetic-avatar",
+           "width": 88,
+           "height": 88
+          }
+         ]
+        }
+       }
+      },
+      "sections": [
+       {
+        "multiPageMenuSectionRenderer": {
+         "items": [
+          {
+           "compactLinkRenderer": {
+            "icon": {
+             "iconType": "MONETIZATION_ON"
+            },
+            "title": {
+             "runs": [
+              {
+               "text": "Paid memberships"
+              }
+             ]
+            },
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "SPmemberships",
+              "canonicalBaseUrl": "/paid_memberships"
+             }
+            }
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

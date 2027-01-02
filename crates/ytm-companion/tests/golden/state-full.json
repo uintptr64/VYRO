@@ -1,0 +1,67 @@
+{
+  "player": {
+    "trackState": 1,
+    "videoProgress": 95.5,
+    "volume": 65,
+    "muted": false,
+    "adPlaying": false,
+    "queue": {
+      "autoplay": true,
+      "items": [
+        {
+          "thumbnails": [
+            { "url": "https://example.test/small.jpg", "width": 60, "height": 60 }
+          ],
+          "title": "Never Gonna Give You Up",
+          "author": "Rick Astley",
+          "duration": "3:33",
+          "selected": true,
+          "videoId": "dQw4w9WgXcQ",
+          "counterparts": null
+        },
+        {
+          "thumbnails": [],
+          "title": "Automix",
+          "author": "",
+          "duration": "0:00",
+          "selected": false,
+          "videoId": "auto1",
+          "counterparts": null
+        }
+      ],
+      "automixItems": [
+        {
+          "thumbnails": [],
+          "title": "Tail",
+          "author": "",
+          "duration": "0:00",
+          "selected": false,
+          "videoId": "tail1",
+          "counterparts": null
+        }
+      ],
+      "isGenerating": false,
+      "isInfinite": true,
+      "repeatMode": 1,
+      "selectedItemIndex": 0,
+      "shuffleEnabled": true
+    }
+  },
+  "video": {
+    "author": "Rick Astley",
+    "channelId": "UCuAXFkgsw1L7xaCfnd5JJOw",
+    "title": "Never Gonna Give You Up",
+    "album": "Whenever You Need Somebody",
+    "albumId": "MPREb_abc",
+    "likeStatus": 2,
+    "thumbnails": [
+      { "url": "https://example.test/big.jpg", "width": 544, "height": 544 }
+    ],
+    "durationSeconds": 213,
+    "id": "dQw4w9WgXcQ",
+    "isLive": false,
+    "videoType": 1,
+    "metadataFilled": true
+  },
+  "playlistId": "PL_test_123"
+}

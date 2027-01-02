@@ -1,0 +1,37 @@
+[package]
+name = "ytm-host"
+description = "Own window host (winit + egui-winit) with a Direct3D 11 painter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+ytm-os.workspace = true
+egui.workspace = true
+egui-winit = { version = "0.38.1", default-features = false, features = ["accesskit", "clipboard"] }
+winit = "0.30.13"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D_Fxc",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+] }
+
+[dev-dependencies]
+ytm-ui = { path = "../ytm-ui" }
+ytm-api = { workspace = true, features = ["demo"] }
+image.workspace = true

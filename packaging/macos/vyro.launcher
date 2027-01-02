@@ -1,0 +1,6 @@
+#!/bin/sh
+# UNTESTED macOS launcher: isolates Vyro's config directory from the old
+# Electron app's ~/Library/Application Support/YouTube Music Desktop App.
+set -eu
+self_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec "$self_dir/vyro.bin" "$@"

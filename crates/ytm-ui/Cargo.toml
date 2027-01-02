@@ -1,0 +1,49 @@
+[package]
+name = "ytm-ui"
+description = "UI contract layer (view model, actions, routes, theme) and the compiling egui demo shell"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+screenshots = ["eframe/__screenshot"]
+
+[[bin]]
+name = "ytm-ui-shell"
+path = "src/bin/ytm-ui-shell.rs"
+
+[[bin]]
+name = "ytm-ui-shots"
+path = "src/windows/shots.rs"
+required-features = ["screenshots"]
+
+[[bin]]
+name = "ytm-pages-demo"
+path = "src/pages/demo_bin.rs"
+
+[dependencies]
+# Enables colour emoji rasterisation in epaint (system emoji fonts are loaded at runtime).
+epaint = { version = "0.38.1", features = ["color_fonts"] }
+ytm-api.workspace = true
+ytm-core.workspace = true
+ytm-lyrics.workspace = true
+ytm-os.workspace = true
+egui.workspace = true
+eframe.workspace = true
+image.workspace = true
+ab_glyph = "0.2.33"
+ureq.workspace = true
+rustls.workspace = true
+ytm-log.workspace = true
+
+[dev-dependencies]
+# The host's tick redraw is checked pixel by pixel against whole frames.
+ytm-host = { path = "../ytm-host" }
+ytm-store.workspace = true
+# Release-mode tests (scroll_bench) use the offline DemoApi, which is gated
+# behind the `demo` feature outside debug builds.
+ytm-api = { workspace = true, features = ["demo"] }

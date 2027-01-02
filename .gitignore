@@ -1,0 +1,13 @@
+# Rust workspace build output
+/target
+crates/*/target
+
+# Generated packaging report
+/packaging/SIZE-REPORT.md
+
+# Python caches
+__pycache__/
+*.pyc
+
+# OS metadata
+.DS_Store

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "product": "vyro",
+  "displayName": "Vyro",
+  "publisher": "Vyro contributors",
+  "maintainer": "Vyro contributors <noreply@vyro.invalid>",
+  "repository": "",
+  "homepage": "",
+  "license": "GPL-3.0-only",
+  "feed": {
+    "manifestFormat": "vyro-update-v1",
+    "signature": "ed25519",
+    "signedFields": ["product", "version", "sha256", "url"],
+    "platforms": [
+      "win32-x64",
+      "win32-arm64",
+      "linux-x64",
+      "linux-arm64",
+      "darwin-x64",
+      "darwin-arm64"
+    ],
+    "changelogPath": "<base>/win32/<previous_version>",
+    "manifestPath": "<base>/<platform>-<arch>/<version>"
+  },
+  "artifactPatterns": {
+    "linux": [
+      "vyro_*_*.deb",
+      "vyro-*-1.*.rpm",
+      "vyro-*-linux-*.tar.gz",
+      "vyro-*.AppImage"
+    ],
+    "windows": ["vyro-*-setup.exe", "vyro-*.zip"],
+    "macos": ["vyro-*-macos.zip"]
+  }
+}

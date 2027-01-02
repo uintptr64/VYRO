@@ -1,0 +1,84 @@
+vyro (0.8.5) unstable; urgency=medium
+
+  * The name is written Vyro, and there is a new logo.
+  * A song without an album id now opens its album from the now-playing cover.
+  * When a song stalls, the player bar and Windows media controls no longer
+    say it is playing.
+  * Uses less memory. Tested on Linux only.
+  * Very loud peaks are preserved when Vyro's volume is below 100%.
+  * At start, the background sign-in page waits while the saved sign-in still
+    works. It may still open later.
+  * Fixed: after an in-app update, the entry in the installed apps list kept the
+    old version.
+
+ -- Vyro contributors <noreply@vyro.invalid>  Sat, 02 Jan 2027 00:00:00 +0000
+
+vyro (0.8.4) unstable; urgency=medium
+
+  * Volume normalization is removed, with its settings. Every song plays at the
+    level it was released at.
+  * Songs start faster, and the app does less while idle. Measured in tests, not
+    on real YouTube.
+  * Cover images no longer hold up scrolling. Measured in tests, not on real
+    YouTube.
+  * Fewer notifications, with a new setting: Important only, All or Off. A song
+    you picked that cannot be played always says so.
+  * Fixed: the saved Home page or another saved page could be lost right after
+    sign-in.
+
+ -- VYRO contributors <noreply@vyro.invalid>  Fri, 01 Jan 2027 00:00:00 +0000
+
+vyro (0.8.3) unstable; urgency=medium
+
+  * Updating: fixed the loop where the update could download, restart and still
+    be the old version. Updates download in the background and install when you
+    close the app, or with "Restart now"; Settings shows the progress. On 0.8.1
+    or 0.8.2, if the update does not complete, run the setup file once.
+  * Loudness: the boost is now one constant level for each song, so the volume
+    no longer moves during a song. Songs longer than about 12 seconds get the
+    boost from their next play, until you restart the app. Songs with a quiet
+    start can begin quieter than in 0.8.2. Settings shows when a song is still
+    being measured, and the boost in use. The target can be set from -14 to -8.
+    Loud songs sound the same as before.
+  * Home no longer shows and then reloads at start when there is no saved copy
+    of it.
+  * Tabs: the highlight no longer slides across the Back and Forward buttons.
+  * Fixed the gaps in live stations: the app now fetches ahead. Tested with a
+    simulated station, not yet with a real one.
+
+ -- VYRO contributors <noreply@vyro.invalid>  Fri, 01 Jan 2027 00:00:00 +0000
+
+vyro (0.8.2) unstable; urgency=medium
+
+  * Music sounds better at other playback speeds, with no gaps when the speed is
+    changed; podcast episodes sound as before.
+  * Update checks in the background show no popup and no title-bar flicker.
+  * Faster start when signed in.
+  * Less flicker: pages and Home are no longer swapped while you look at them.
+  * Queue page shows the player's own queue; autoplay songs are listed under
+    "Recommended for you"; after Clear queue, playback goes on with new
+    recommendations when the song ends.
+  * Live stations reworked, not confirmed with a real station.
+
+ -- VYRO contributors <noreply@vyro.invalid>  Thu, 31 Dec 2026 00:00:00 +0000
+
+vyro (0.8.1) unstable; urgency=medium
+
+  * VYRO 0.8.1: end-of-queue autoplay recommendations, faster cover art,
+    updater UI state/timeout fixes, removal of song-change notifications,
+    de-clicked skip/seek/sink transitions, and long-title clipping fixes.
+
+ -- VYRO contributors <noreply@vyro.invalid>  Wed, 31 Dec 2026 00:00:00 +0000
+
+vyro (0.8.0) unstable; urgency=medium
+
+  * VYRO 0.8.0: rebrand from Magpi, new VYRO red-brushed icon set,
+    automatic migration of Magpi 0.7.x settings and sign-in to VYRO.
+  * Linux packaging for the Rust rewrite (deb, portable archive, AppImage
+    when appimagetool is available without root).
+  * Distinct vyro package/binary/desktop names and isolated YTMD_USER_DATA
+    directory so an installed old Electron app is not collided with.
+  * Runtime dependencies: WebKitGTK 4.1, GTK 3, and the GStreamer plugin set
+    for the legacy package metadata.
+
+ -- VYRO contributors <noreply@vyro.invalid>  Wed, 31 Dec 2026 00:00:00 +0000
